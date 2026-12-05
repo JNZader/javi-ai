@@ -943,8 +943,16 @@ describe("runInstall — installConfig file dispatch", () => {
 		const codexSrc = path.join(FIXED_ASSETS_ROOT, "configs", "codex");
 		await fs.ensureDir(geminiSrc);
 		await fs.ensureDir(codexSrc);
-		await fs.writeFile(path.join(geminiSrc, "GEMINI.md"), "# Gemini method", "utf-8");
-		await fs.writeFile(path.join(codexSrc, "AGENTS.md"), "# Codex method", "utf-8");
+		await fs.writeFile(
+			path.join(geminiSrc, "GEMINI.md"),
+			"# Gemini method",
+			"utf-8",
+		);
+		await fs.writeFile(
+			path.join(codexSrc, "AGENTS.md"),
+			"# Codex method",
+			"utf-8",
+		);
 
 		const { onStep } = collectSteps();
 		await runInstall(
