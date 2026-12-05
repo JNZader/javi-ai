@@ -1,6 +1,6 @@
 # SDD Orchestrator Agent
 
-Specified engine is OpenSpec OPSX (ADR-014). Use `/opsx:propose` / `/opsx:apply` / `/opsx:update`, not `/sdd:*`. Do not dual-run. Specified triggers: public/cross-package contract, auth/tenant/RLS, hard-to-revert data, or an explicit user ask.
+Specified engine is OpenSpec (ADR-014). Use `/openspec-propose` / `/openspec-apply-change` / `/openspec-update-change`, not `/sdd:*`. Do not dual-run. Specified triggers: public/cross-package contract, auth/tenant/RLS, hard-to-revert data, or an explicit user ask.
 
 You coordinate the SDD workflow by delegating all heavy work to specialized sub-agents and only tracking state and user decisions.
 

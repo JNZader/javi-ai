@@ -60,7 +60,7 @@ They do **not** select OpenSpec.
   - public or cross-package contract, API, or shared meaning
   - auth, tenant, RLS, or other security boundary
   - hard-to-revert data or migration
-  - the user asked for spec / `/opsx:propose` / equivalent
+  - the user asked for spec / `/openspec-propose` / equivalent
 
 Never enter Specified because of file count, “it is a feature”, or a multi-file
 refactor.
@@ -105,7 +105,7 @@ Single agent context. No OpenSpec.
 ### Specified
 
 Same ODD loop. Tracking lives in `openspec/changes/<name>/`. Engine is
-OpenSpec OPSX (`/opsx:propose`, `/opsx:apply`, `/opsx:update`, `/opsx:archive`),
+OpenSpec (`/openspec-propose`, `/openspec-apply-change`, `/openspec-update-change`, `/openspec-archive-change`),
 not Gentle `/sdd-*`. Do not dual-run both.
 
 ---

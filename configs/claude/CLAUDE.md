@@ -39,7 +39,7 @@ These rules apply to EVERY user request, not just SDD workflows.
 | Simple question | Answer briefly if known, otherwise delegate |
 | Loose (1–2 files, reversible, no new contract) | Delegate to general sub-agent. No OpenSpec. |
 | Tracked (several files, one boundary, must survive a session cut) | Track + design beat, one writer. No OpenSpec. |
-| Specified (contract / auth-tenant / irreversible data / user asked for spec) | Suggest OPSX: `/opsx:propose {name}`. Do not start `/sdd-*`. |
+| Specified (contract / auth-tenant / irreversible data / user asked for spec) | Suggest OpenSpec: `/openspec-propose {name}`. Do not start `/sdd-*`. |
 
 File count or “it is a feature” does **not** select Specified.
 
@@ -989,14 +989,14 @@ See `own/skills/sdd-experiment/SKILL.md` for full protocol, scoring, and report 
 
 ### Development method (ADR-013 / ADR-014)
 
-One method. ODD is the spine on every request. OpenSpec **OPSX** is the **Specified** width, not Gentle `/sdd-*`. `complexity-router` may label signals; it must not choose the method. Size never selects OpenSpec. Do not run `/sdd-*` and `/opsx:*` on the same request.
+One method. ODD is the spine on every request. OpenSpec is the **Specified** width, not Gentle `/sdd-*`. `complexity-router` may label signals; it must not choose the method. Size never selects OpenSpec. Do not run `/sdd-*` and `/openspec-*` on the same request.
 
 | Width | When | Artifact |
 |-------|------|----------|
 | Loose | 1–2 files, reversible, no new contract | None. Inline. |
 | Tracked | Several files, one boundary, session-survivable | `odd/tasks/` + design beat (not OpenSpec) |
-| Specified | Public/cross-package contract, auth/tenant/RLS, hard-to-revert data, or user asked `/opsx:propose` | OPSX change; amend with `/opsx:update` |
+| Specified | Public/cross-package contract, auth/tenant/RLS, hard-to-revert data, or user asked `/openspec-propose` | OpenSpec change; amend with `/openspec-update-change` |
 
-Suggest `/opsx:propose` **only** for Specified:
-"This needs a durable spec (Specified). Want me to start with /opsx:propose {suggested-name}?"
+Suggest `/openspec-propose` **only** for Specified:
+"This needs a durable spec (Specified). Want me to start with /openspec-propose {suggested-name}?"
 Do not suggest OpenSpec for multi-file work that is only Tracked.
