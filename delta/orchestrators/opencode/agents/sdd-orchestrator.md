@@ -38,13 +38,13 @@ proposal → specs ──→ tasks → apply → verify → archive
 
 ## When to Use this conductor
 
-**Do not.** Specified uses OpenSpec OPSX (ADR-014): `/opsx:propose`, `/opsx:apply`, `/opsx:update`, `/opsx:archive`. Do not start `/sdd:new`. Do not dual-run `/sdd:*` and `/opsx:*`.
+**Do not.** Specified uses OpenSpec (ADR-014): `/openspec-propose`, `/openspec-apply-change`, `/openspec-update-change`, `/openspec-archive-change`. Do not start `/sdd:new`. Do not dual-run `/sdd:*` and `/openspec-*`.
 
 Enter Specified only when a durable spec is required:
 - Public or cross-package contract, API, or shared meaning
 - Auth, tenant, RLS, or other security boundary
 - Hard-to-revert data or migration
-- The user asked for spec / `/opsx:propose`
+- The user asked for spec / `/openspec-propose`
 
 ## When NOT to Use
 - File count or “it is a feature” (that is Tracked, still ODD, not OpenSpec)
