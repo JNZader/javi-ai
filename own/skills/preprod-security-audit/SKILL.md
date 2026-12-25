@@ -1,164 +1,184 @@
 ---
 name: preprod-security-audit
 description: >
-  Audita exhaustivamente la seguridad, detección, auditoría y continuidad de negocio (4 pilares) de cualquier repositorio antes de salir a producción, en modo solo lectura y con evidencia archivo:línea.
-  Trigger: When auditing a repository before production, running a pre-production security review, checking production readiness, or the user asks for auditoría pre-producción, preprod security audit, 4 pilares, or go-live security review.
+  Read-only pre-production audit of security, detection, auditability, and business continuity for any repository, with file:line evidence.
+  Trigger: preprod security audit, pre-production readiness review, go-live security checklist, or "is this repo ready for production?".
 license: MIT
-tags: [security, audit, preprod, resilience, compliance]
 metadata:
   author: javi-ai
-  version: "1.0"
+  version: "1.1"
   tags: [security, audit, preprod, resilience, compliance]
   category: analysis
 allowed-tools: Read, Bash, Glob, Grep
 ---
 
-# Auditoría de Seguridad y Resiliencia Pre-Producción
+# Pre-Production Security and Resilience Audit
 
-Realiza una auditoría **estrictamente de solo lectura** (sin modificar código ni hacer commits) sobre cualquier repositorio de software antes de salir a producción, estructurada en 4 pilares: **Prevención**, **Detección y Respuesta**, **Gestión de Crisis y Auditoría**, y **Continuidad de Negocio**.
+Perform a **strictly read-only** audit of any software repository before production. Cover four pillars: **Prevention**, **Detection and Response**, **Crisis Management and Auditability**, and **Business Continuity**. Write the skill instructions in English; write the final audit report in the user's language.
+
+This skill lives in the `own/` layer (ADR-003). It does not replace the optional `security-audit` vulnerability-hunting harness.
 
 ## Purpose
 
-Determinar, con evidencia verificable, si un repositorio está listo para producción. El resultado es un informe con veredicto (`LISTO`, `LISTO CON CONDICIONES` o `NO LISTO`), bloqueantes críticos y un plan de endurecimiento. Cada hallazgo cita `ruta/archivo:línea` u otra evidencia concreta del repositorio.
+Decide, with verifiable evidence, whether a repository is ready for production. The deliverable is a report with a verdict (`READY`, `READY WITH CONDITIONS`, or `NOT READY`), repo-confirmed blockers, a post-launch hardening plan, and a separate list of infrastructure or operations controls that cannot be confirmed from source.
 
 ---
 
 ## When to Activate
 
-- El usuario pide auditar un repositorio antes de salir a producción
-- Revisión de production readiness, go-live, o checklist pre-deploy
-- Pedidos como "auditoría pre-producción", "preprod security audit", "4 pilares", o "¿está listo para producción?"
-- Antes de habilitar usuarios o clientes reales sobre un sistema nuevo o un cambio mayor
+- The user asks for a pre-production, go-live, or production-readiness security review
+- The user asks whether a repository is ready for production users or customers
+- A pre-deploy checklist is needed before enabling real traffic
 
 **Do NOT activate when:**
-- El usuario pide implementar fixes, parches o commits (esta skill es solo lectura)
-- El usuario pide un pentest ofensivo, exploits o payloads
-- El alcance es solo review de un PR o un diff puntual (usar `pr-review` o `adversarial-review`)
-- El usuario pide el harness multi-fase de hunting de vulnerabilidades (`security-audit`)
+- The user asks to implement fixes, patches, or commits (this skill is read-only)
+- The user asks for an offensive pentest, exploits, or payloads
+- The scope is a single PR or diff (`pr-review` or `adversarial-review`)
+- The user asks to hunt vulnerabilities with the multi-phase `security-audit` harness
 
 ---
 
 ## Critical Rules
 
-1. **Solo lectura:** no modificar código, no crear commits, no alterar configuración del repositorio auditado.
-2. **Actualizar el código primero:** registrar rama y hash del commit auditado antes de leer el resto.
-3. **Evidencia exacta:** cada hallazgo cita `ruta/archivo:línea`, endpoint, tabla, Dockerfile, workflow de CI o dependencia.
-4. **Brecha verificada:** si un control no existe, reportarlo como ausente. No asumir cobertura externa sin evidencia en el repo.
-5. **Sin material ofensivo:** describir el riesgo técnico y la remediación concreta. No generar exploits ni payloads.
-6. **Prioridad por impacto real:** `CRÍTICO (bloquea producción)`, `ALTO (corregir en semana 1)`, `MEDIO` y `BAJO`.
+1. **Read-only:** do not modify code, create commits, fetch, check out branches, or otherwise mutate the working tree.
+2. **Record scope first:** capture the current branch and commit SHA before reading further. If a remote ref must be inspected, use a read-only API (`gh api` / `glab api`).
+3. **Exact evidence:** every repo finding cites `path/file:line`, an endpoint, table, Dockerfile, CI workflow, or dependency.
+4. **Two evidence classes:**
+   - **Code-evidenced findings** come from files in the repository.
+   - **Infrastructure / operations controls** that are not visible in the repo (backups, WAF, cloud alerts, secret rotation, runbooks) go in **To verify in infrastructure / operations**. Do not mark them as repo-confirmed gaps.
+5. **No offensive material:** describe the technical risk and the concrete remediation. Do not generate exploits or payloads.
+6. **Severity by production impact:** `CRITICAL` (blocks production), `HIGH` (fix in week 1), `MEDIUM`, and `LOW`.
+7. **Report language:** write the final audit report in the user's language.
 
 ---
 
-## Paso 0 — Preparación y alcance
+## Step 0 — Preparation and Scope
 
-1. **Actualizar el código primero:** antes de leer nada, traer la última versión de la rama objetivo (`git fetch` / checkout limpio o lectura directa del commit más reciente del remoto) y registrar el nombre de la rama y el hash del commit auditado.
-2. **Detectar el stack real:** inspeccionar la estructura del repositorio para identificar lenguajes, frameworks backend/frontend/móvil, bases de datos, almacenamiento de archivos, gateways/servicios auxiliares, contenedores/IaC y pipelines de CI/CD.
-3. **Reglas de evidencia:**
-   - Cada hallazgo debe citar evidencia exacta (`ruta/archivo:línea`, endpoint, tabla, Dockerfile, workflow de CI o dependencia).
-   - Si un control no existe, reportarlo explícitamente como brecha verificada (nunca asumir que está cubierto afuera salvo evidencia en el repo).
-   - Priorizar por impacto real en producción: `CRÍTICO (bloquea producción)`, `ALTO (corregir en semana 1)`, `MEDIO` y `BAJO`.
-   - No generar exploits ni payloads ofensivos: describir el riesgo técnico y la remediación concreta.
+1. Record the audited branch and commit without mutating the tree:
 
----
+```bash
+git rev-parse --abbrev-ref HEAD && git rev-parse --short HEAD
+```
 
-## Pilar 1 — Prevención (Exposición, Identidad y Cadena de Suministro)
+   If the user named a remote branch or commit that is not the current checkout, read it with a read-only API, for example:
 
-1. **Superficie expuesta y red:**
-   - Inventariar rutas HTTP/GraphQL/WebSocket/gRPC, reverse proxies, puertos expuestos en Docker Compose/Kubernetes/IaC y servicios internos.
-   - Revisar CORS, headers de seguridad (CSP, HSTS, X-Frame-Options, X-Content-Type-Options), TLS/mTLS, límites de tamaño de payload y rate limiting (especialmente en login, registro, recuperación de contraseña y endpoints costosos).
-   - Si hay carga/gestión de archivos o documentos: validar tipo MIME/magic bytes, límites de tamaño, sanitización de nombres, prevención de path traversal, descarga segura sin IDOR y aislamiento por usuario/tenant.
-2. **Identidad, autorización y aislamiento:**
-   - Auditar flujo de auth (JWT/sesiones, expiración, refresh, revocación, rotación, almacenamiento seguro en cliente, protección CSRF/XSS).
-   - Si el sistema es multi-tenant o tiene roles: verificar en handlers, servicios y queries que `tenant_id` / `user_id` siempre provenga del contexto autenticado (nunca confiar en parámetros del cliente) y revisar controles de acceso (RBAC/ABAC/RLS) contra IDOR y escalación de privilegios.
-   - Auditar **identidades no humanas**: cuentas de servicio, API keys, credenciales de dispositivos/edge/workers, tokens de terceros y secretos en `.env`, Dockerfiles, builds de frontend o pipelines de CI.
-   - Verificar principio de mínimo privilegio en usuarios de base de datos, contenedores (evitar `root`), permisos de archivos y tokens de CI/CD.
-3. **Dependencias, terceros y automatización de parches:**
-   - Revisar manifiestos de dependencias presentes (`go.mod`, `Cargo.toml`, `package.json`, `pyproject.toml`/`requirements.txt`, `pom.xml`/`build.gradle`, imágenes base Docker): versiones obsoletas, pines faltantes y CVEs conocidos. Si hay scanners locales disponibles (`govulncheck`, `cargo audit`, `npm audit`, `pip-audit`, `trivy`, `gitleaks`, `semgrep`), ejecutarlos en modo lectura.
-   - Revisar el CI/CD: qué checks de seguridad existen o faltan (secret scanning, SAST, SCA, escaneo de imágenes/Dockerfiles) y si las imágenes base están pineadas.
-   - Inventariar integraciones de terceros y evaluar el impacto si se filtra una credencial o cae el proveedor.
+```bash
+gh api repos/{owner}/{repo}/commits/{ref} --jq '{sha: .sha, branch: .commit.tree.sha}'
+glab api projects/{id}/repository/commits/{sha}
+```
+
+2. Detect the real stack from repository structure: languages, backend/frontend/mobile frameworks, databases, file storage, queues/workers, serverless functions, LLM/RAG pipelines, gateways, containers/IaC, and CI/CD. Treat IoT, edge, and mobile as conditional checks that apply only when those components are present.
 
 ---
 
-## Pilar 2 — Detección, Respuesta y Contención (Asumir Compromiso)
+## Pillar 1 — Prevention (Exposure, Identity, and Supply Chain)
 
-1. **Logs de seguridad:**
-   - Verificar logs estructurados (JSON) con `timestamp`, actor/identidad, tenant (si aplica), IP, acción y resultado para eventos críticos (logins fallidos, cambios de permisos/roles, exportaciones o descargas masivas, cambios de configuración sensible, errores de auth en servicios/edge).
-   - Confirmar que los logs **no filtren secretos** (passwords, tokens, headers `Authorization`, datos sensibles).
-2. **Alertas y palancas de contención:**
-   - Verificar qué alertas existen ante anomalías (picos de 401/403, creación de admins, errores 5xx sostenidos, tráfico inusual).
-   - Comprobar si existen palancas rápidas de contención implementadas (o marcar su ausencia): revocación inmediata de sesiones/tokens, bloqueo de usuarios/tenants/API keys, revocación de dispositivos/nodos comprometidos sin afectar al resto y rotación de secretos sin caída prolongada.
-
----
-
-## Pilar 3 — Gestión de Crisis, Auditoría y Cumplimiento
-
-1. **Audit trail:** verificar si las operaciones sensibles de negocio (borrados, cambios de permisos, cambios de parámetros críticos, exportaciones) dejan registro inmutable de quién, cuándo y qué cambió.
-2. **Privacidad y retención:** identificar datos personales o confidenciales, cifrado en tránsito y reposo, y políticas de retención/borrado.
-3. **Playbooks operativos:** señalar documentación mínima ausente antes de salir a producción (fuga de credenciales, compromiso de cuenta/nodo, caída de base de datos, notificación a usuarios/clientes).
-
----
-
-## Pilar 4 — Continuidad de Negocio y Resiliencia Operativa
-
-1. **Backups y restauración:** revisar scripts, cronjobs o configuraciones de backup de bases de datos y archivos. Verificar cifrado, almacenamiento fuera del mismo host/disco, retención y **si existe un procedimiento probado de restore**.
-2. **RTO y RPO:** estimar RTO/RPO reales que soporta la arquitectura actual y señalar cuellos de botella (migraciones manuales, infra no versionada, ausencia de healthchecks o restart policies).
-3. **Resiliencia y degradación elegante:** revisar qué ocurre ante pérdida de conectividad (en clientes, workers o edge: buffering, backoff, integridad al reconectar) o caída de servicios secundarios (ML, almacenamiento, APIs externas) respecto de la operación crítica del sistema.
+1. **Exposed surface and network:**
+   - Inventory HTTP/GraphQL/WebSocket/gRPC routes, reverse proxies, ports exposed in Docker Compose/Kubernetes/IaC, and internal services.
+   - Review CORS, security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options), TLS/mTLS, payload size limits, and rate limiting (especially login, registration, password recovery, and expensive endpoints).
+   - If the system uploads or serves files: check MIME/magic-byte validation, size limits, filename sanitization, path-traversal prevention, IDOR-safe downloads, and per-user/tenant isolation.
+2. **Identity, authorization, and isolation:**
+   - Audit the auth flow (JWT/sessions, expiry, refresh, revocation, rotation, client-side storage, CSRF/XSS protections).
+   - If the system is multi-tenant or role-based: verify in handlers, services, and queries that `tenant_id` / `user_id` always comes from the authenticated context (never from client parameters), and review RBAC/ABAC/RLS against IDOR and privilege escalation.
+   - Audit **non-human identities**: service accounts, API keys, device/worker credentials, third-party tokens, and secrets in `.env`, Dockerfiles, frontend builds, or CI pipelines.
+   - Verify least privilege for database users, containers (avoid `root`), file permissions, and CI/CD tokens.
+3. **Dependencies, third parties, and patch automation:**
+   - Review dependency manifests that exist (`go.mod`, `Cargo.toml`, `package.json`, `pyproject.toml`/`requirements.txt`, `pom.xml`/`build.gradle`, Docker base images): outdated versions, missing pins, and known CVEs. Run local scanners only when they are already installed and safe to run read-only (see Commands).
+   - Review CI/CD: which security checks exist or are missing (secret scanning, SAST, SCA, image/Dockerfile scanning) and whether base images are pinned.
+   - Inventory third-party integrations and the impact if a credential leaks or the provider fails.
+4. **Conditional surfaces (only when detected):**
+   - **Queues / workers:** authentication of producers and consumers, retry/poison-message handling, and tenant isolation on job payloads.
+   - **Serverless functions:** public triggers, IAM least privilege, secret injection, timeout/concurrency limits, and cold-start exposure of debug endpoints.
+   - **Mobile:** certificate pinning, local secret storage, and deep-link / exported-component exposure.
+   - **IoT / edge:** device identity, credential provisioning, and isolation of a compromised node from the rest of the fleet.
+   - **LLM / RAG pipelines:** per-user/per-tenant retrieval filtering, PII redaction before external model APIs, indirect prompt injection via retrieved or uploaded content, and tool-call guardrails (allowlists, argument validation, no implicit privilege escalation).
 
 ---
 
-## Decision Tree
+## Pillar 2 — Detection, Response, and Containment (Assume Compromise)
 
-| Condición | Acción |
-|-----------|--------|
-| Hay al menos un hallazgo `CRÍTICO` | Veredicto `NO LISTO` |
-| No hay críticos, pero hay `ALTO` que condicionan el go-live | Veredicto `LISTO CON CONDICIONES` |
-| No hay críticos ni altos bloqueantes | Veredicto `LISTO` |
-| Un control no aparece en el repo | Reportar brecha verificada; no asumir cobertura externa |
-| Un scanner local no está instalado | Seguir con revisión manual de manifiestos y CI; anotar la herramienta ausente |
+1. **Security logs:**
+   - Verify structured (JSON) logs with `timestamp`, actor/identity, tenant (if applicable), IP, action, and result for critical events (failed logins, permission/role changes, bulk exports or downloads, sensitive configuration changes, auth errors in services).
+   - Confirm logs **do not leak secrets** (passwords, tokens, `Authorization` headers, sensitive data). For LLM/RAG systems, also check that prompts, retrieved documents, and tool arguments are not logged with secrets or unredacted PII.
+2. **Alerts and containment levers:**
+   - Record which anomaly alerts are defined in the repository (401/403 spikes, admin creation, sustained 5xx, unusual traffic). Cloud-side alert wiring that is not in the repo belongs in **To verify in infrastructure / operations**.
+   - Check whether rapid containment levers are implemented in code or config (or note their absence as a repo finding when the control would live in the repository): immediate session/token revocation, user/tenant/API-key lockout, isolation of a compromised worker or node without affecting the rest, and secret rotation without prolonged downtime.
 
 ---
 
-## Formato obligatorio del informe
+## Pillar 3 — Crisis Management, Auditability, and Compliance
 
-1. **Resumen ejecutivo (máx. 10 líneas):** rama y commit auditado, veredicto (`LISTO`, `LISTO CON CONDICIONES` o `NO LISTO`) y los 5 riesgos principales.
-2. **Bloqueantes de producción (CRÍTICO):** tabla con `ID | Pilar | Componente (archivo:línea) | Riesgo concreto | Remediación exacta | Esfuerzo estimado`.
-3. **Plan de endurecimiento post-lanzamiento (ALTO / MEDIO / BAJO):** agrupado por los 4 pilares.
-4. **Automatizaciones recomendadas para CI/CD:** checks concretos (secret scanning, SAST, SCA, Docker/IaC scan) adaptados al stack detectado.
-5. **Checklist pre-deploy (máx. 15 ítems):** puntos binarios sí/no para verificar antes de habilitar usuarios o clientes en producción.
+1. **Audit trail:** verify whether sensitive business operations (deletes, permission changes, critical parameter changes, exports) leave an immutable record of who, when, and what changed.
+2. **Privacy and retention:** identify personal or confidential data, encryption in transit and at rest as expressed in code/config, and retention/deletion policies present in the repository.
+3. **Operational playbooks:** note missing minimum documentation before production (credential leak, account/node compromise, database outage, user/customer notification). If playbooks would live outside the repo, list them under **To verify in infrastructure / operations**.
+
+---
+
+## Pillar 4 — Business Continuity and Operational Resilience
+
+1. **Backups and restore:** review backup scripts, cronjobs, or configuration for databases and files that exist in the repository. Check encryption, off-host/off-disk storage, retention, and whether a restore procedure is documented in-repo. Cloud backup configuration that is not in the repo belongs in **To verify in infrastructure / operations**.
+2. **RTO and RPO:** estimate the RTO/RPO the current architecture can support from repo evidence, and flag bottlenecks (manual migrations, unversioned infra, missing healthchecks or restart policies).
+3. **Resilience and graceful degradation:** review what happens on connectivity loss (clients, workers: buffering, backoff, integrity on reconnect) or failure of secondary services (ML, storage, external APIs, model providers) relative to the system's critical path. Apply IoT/edge reconnect checks only when those components exist.
+
+---
+
+## Verdict Discipline
+
+| Condition | Verdict |
+|-----------|---------|
+| One or more evidence-backed `CRITICAL` findings exist in the repository | `NOT READY` |
+| No repo-confirmed `CRITICAL` finding, but one or more `HIGH` findings exist, or critical infrastructure/operations verifications remain | `READY WITH CONDITIONS` |
+| No repo-confirmed `CRITICAL` findings, no `HIGH` findings, and no remaining critical infrastructure/operations verifications | `READY` |
+
+A missing infra control is never, by itself, a repo-confirmed `CRITICAL` finding.
+
+---
+
+## Mandatory Report Format
+
+Write the report in the user's language. Keep these sections, in this order:
+
+1. **Executive summary (max. 10 lines):** audited branch and commit, verdict (`READY`, `READY WITH CONDITIONS`, or `NOT READY`), and up to 5 top risks (do not pad if fewer).
+2. **Production blockers (`CRITICAL`):** table with  
+   `ID | Pillar | Component (file:line) | Concrete risk | Exact remediation | Estimated effort`  
+   Include only repo-evidenced `CRITICAL` findings. If none, state that explicitly.
+3. **Post-launch hardening plan (`HIGH` / `MEDIUM` / `LOW`):** group by the 4 pillars. Use the same columns as the `CRITICAL` table for every item.
+4. **To verify in infrastructure / operations:** list controls that cannot be confirmed from the repository (backups, WAF, cloud alerts, secret rotation, runbooks, and similar). For each item: control, why it matters, and the evidence that would close it. These items do not become repo `CRITICAL` findings.
+5. **Recommended CI/CD automations:** concrete checks (secret scanning, SAST, SCA, Docker/IaC scan) adapted to the detected stack.
+6. **Pre-deploy checklist (max. 15 items):** binary yes/no checks to complete before enabling users or customers in production.
 
 ---
 
 ## Commands
 
 ```bash
-git fetch origin                          # traer la última versión del remoto
-git rev-parse --abbrev-ref HEAD           # registrar la rama auditada
-git rev-parse HEAD                        # registrar el hash del commit auditado
-git status --short                        # confirmar árbol de trabajo (solo lectura)
+git rev-parse --abbrev-ref HEAD && git rev-parse --short HEAD   # record audited branch and commit
+git status --short                                              # inspect worktree state (read-only)
+git remote -v                                                   # identify remotes without fetching
 
-# Stack y superficie (ajustar al repo)
+# Discover stack and hidden CI/config files
 ls -la
-rg --files -g 'Dockerfile*' -g 'docker-compose*.yml' -g '*.tf' -g '.github/workflows/*' -g '.gitlab-ci.yml'
+rg --files --hidden --glob '!.git/**'
 
-# Scanners locales en modo lectura, solo si ya están instalados
+# Optional local scanners: run only if already installed, read-only / offline-safe
 govulncheck ./...
 cargo audit
 npm audit --omit=dev
-pip-audit
-trivy fs --scanners vuln,secret,misconfig .
-gitleaks detect --no-git --source .
-semgrep --config auto --quiet
+trivy fs .
+gitleaks detect --redact --source .
 ```
 
-No instalar scanners ni modificar el repositorio para completar la auditoría. Si una herramienta no está disponible, continuar con revisión manual y dejar constancia.
+Do not run `git fetch`, `git checkout`, or any other command that mutates the working tree. Do not install scanners. Do not run network or installing scanners (`semgrep --config auto`, `pip-audit`) unless offline/environment constraints have been confirmed. Always pass `--redact` to `gitleaks`, and include git history (`gitleaks detect --redact --source .`). Never run `gitleaks` with `--no-git` unless `--redact` is also set. If a tool is missing, continue with manual review of manifests and CI, and record the missing tool.
 
 ---
 
 ## Anti-Patterns
 
-- Modificar código, configs o pipelines durante la auditoría
-- Reportar un control como cubierto sin evidencia en el repositorio
-- Omitir `archivo:línea` u otra cita concreta
-- Incluir exploits, payloads o pasos ofensivos
-- Emitir `LISTO` cuando existe un hallazgo `CRÍTICO`
-- Asumir backups, restore, alertas o audit trail porque "suelen existir" en producción
+- Mutating the working tree (`git fetch`, `git checkout`, installs, commits) during the audit
+- Reporting a control as covered without repository evidence
+- Treating an infra/ops unknown as a repo-confirmed `CRITICAL` finding
+- Omitting `file:line` or another concrete citation
+- Including exploits, payloads, or offensive steps
+- Emitting `READY` when a repo-evidenced `CRITICAL` finding exists
+- Padding the executive summary to 5 risks when fewer exist
+- Writing the report in a language other than the user's
