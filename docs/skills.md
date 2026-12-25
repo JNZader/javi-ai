@@ -1,6 +1,6 @@
 # Skills
 
-`javi-ai` ships 70 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
+`javi-ai` ships 71 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
 
 ## Upstream Skills
 
@@ -36,7 +36,7 @@ See [Extension Model](extension-model.md) for details.
 
 ## Own Skills
 
-42 custom skills created from scratch:
+43 custom skills created from scratch:
 
 | Skill | Description |
 |-------|-------------|
@@ -67,6 +67,7 @@ See [Extension Model](extension-model.md) for details.
 | **project-memory** | Auto-generates CLAUDE.md capturing project knowledge, flags one-way-door decisions, generates LESSONS.md retrospectives |
 | **prompt-engineering** | Advanced prompt engineering patterns for production LLM applications |
 | **pr-review** | Review GitHub PRs and Issues with structured analysis for open source projects |
+| **preprod-security-audit** | Read-only pre-production security and resilience audit across prevention, detection, crisis/audit, and business continuity, with file:line evidence |
 | **rag-advanced** | Advanced RAG patterns beyond basic retrieval — HyDE, reranking, hybrid search, and production strategies |
 | **ralph-loop** | Fresh context per iteration for long SDD sessions — state persists in engram, agent context resets between iterations |
 | **reverse-engineer** | Auto-generates PRD and Design Docs from existing code, then verifies them against the codebase |
@@ -109,4 +110,4 @@ flowchart LR
 2. **upstream/gentleman-skills/** — 15 GS skills
 3. **delta/overrides/** — 10 modified SKILL.md replacements for ATL skills
 4. **delta/extensions/** — 2 EXTENSION.md appends
-5. **own/** — 42 custom skills (highest priority, override upstream if names collide)
+5. **own/** — 43 custom skills (highest priority, override upstream if names collide)
