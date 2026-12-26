@@ -1,6 +1,6 @@
 # Skills
 
-`javi-ai` ships 71 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
+`javi-ai` ships 72 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
 
 ## Upstream Skills
 
@@ -36,7 +36,7 @@ See [Extension Model](extension-model.md) for details.
 
 ## Own Skills
 
-43 custom skills created from scratch:
+44 custom skills created from scratch:
 
 | Skill | Description |
 |-------|-------------|
@@ -55,6 +55,7 @@ See [Extension Model](extension-model.md) for details.
 | **debug-mode** | Hypothesis-driven debugging with tagged instrumentation, isolated logs, and automated cleanup |
 | **discovery-relay** | Cross-wave discovery relay for SDD parallel apply — sub-agents save runtime discoveries to engram for next-wave injection |
 | **embedding-strategies** | Embedding model selection, optimization, and evaluation for search and RAG systems |
+| **ghagga-triage** | Verify GHAGGA PR or local review findings against real source, fix legitimate issues, and record confirmed false positives in stack-scoped negative memory via `ghagga dismiss` / `ghagga feedback` |
 | **llm-evaluation** | Comprehensive LLM evaluation framework with automated metrics, LLM-as-Judge, and RAG evaluation |
 | **multi-round-synthesis** | Multi-round agent orchestration — coordinator delegates to specialists, synthesizes, and iterates until complete |
 | **nano-mode** | SDD-lite for small changes — fast-track challenge/plan/build/review, all inline, no sub-agents |
@@ -110,4 +111,4 @@ flowchart LR
 2. **upstream/gentleman-skills/** — 15 GS skills
 3. **delta/overrides/** — 10 modified SKILL.md replacements for ATL skills
 4. **delta/extensions/** — 2 EXTENSION.md appends
-5. **own/** — 43 custom skills (highest priority, override upstream if names collide)
+5. **own/** — 44 custom skills (highest priority, override upstream if names collide)
