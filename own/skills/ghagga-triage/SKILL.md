@@ -6,7 +6,7 @@ description: >
 license: MIT
 metadata:
   author: javi-ai
-  version: "1.1"
+  version: "1.2"
   tags: [security, review, ghagga, triage, false-positive]
   category: analysis
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
@@ -43,6 +43,8 @@ Turn a GHAGGA PR comment or a local `ghagga review` run into a verified verdict 
 1. **Never dismiss without verifying the real code.** Read the file, the cited lines, the callers, and any mitigating controls before classifying a finding.
 2. **Never poison negative memory with doubt.** Ask the user for explicit confirmation before `ghagga dismiss` or `ghagga feedback ... rejected` on `critical`/`high` findings that sit in a gray zone or depend on external controls that are not visible in the code.
 3. **Never ignore real findings for convenience.** Fix them, add a test, and optionally record `accepted`.
+4. **Never treat a zero exit code as proof of persistence.** After every `ghagga dismiss` or `ghagga feedback ... rejected`, verify the recorded dismissal with `ghagga dismiss list`. A missing `memory.db` or an undetected stack can make the CLI exit 0 without storing a stack-scoped negative pattern.
+5. **Never invent a finding hash.** Obtain `<finding-hash>` from GHAGGA output, from `ghagga dismiss list`, or by deriving GHAGGA's fingerprint. Do not pass an arbitrary string.
 
 ---
 
@@ -51,12 +53,28 @@ Turn a GHAGGA PR comment or a local `ghagga review` run into a verified verdict 
 1. Collect GHAGGA findings from the PR comment marked `<!-- ghagga-review -->`, or from the local output of `ghagga review`.
 2. Separate bundles and generated files from source code. Generated artifacts, compiled output, and vendor bundles are not the same evidence class as first-party source.
 3. Record, for each finding: file path, severity, category, finding hash, model (when present), and the claim GHAGGA made.
+4. Obtain `<finding-hash>` before any `ghagga dismiss` or `ghagga feedback` command:
+   - Read the finding hash printed in GHAGGA's PR comment or CLI output when it is present.
+   - If the hash is missing from that output, run `ghagga dismiss list` and match an already recorded hash by category, file, and reason. `ghagga dismiss list` prints the first 10 characters of each stored hash.
+   - If an older GHAGGA version omitted the hash entirely, derive it with GHAGGA's fingerprint: the first 32 hex characters of SHA-256 over `file:line:category` (use severity when category is absent; use `0` when the line is absent). Never invent an arbitrary string without checking the printed hash, `ghagga dismiss list`, or that derivation.
 
 ---
 
 ## Step 2 — Verify and classify each finding
 
-Read the cited file and lines, then inspect callers and mitigating controls. Classify every finding into exactly one of these three buckets, then map it to a report verdict: `Real (confirmed & fixed)`, `Likely (unreproduced)`, `False positive (dismissed in memory)`, `Circumstantial FP (not stored)`, or `Needs confirmation`.
+Read the cited file and lines, then inspect callers and mitigating controls. Classify every finding into exactly one of these three buckets, then apply the gray-zone rule and map the result to one of the five report verdicts.
+
+### Classification to report verdict
+
+| Classification | When it applies | Report verdict |
+|----------------|-----------------|----------------|
+| `Real` | The finding holds, and a `high`/`critical` claim was confirmed with a defensive regression test (or the finding is below `high` and was fixed) | `Real (confirmed & fixed)` |
+| `Real` | A `high`/`critical` finding still looks real, but a clean reproduction test was not feasible | `Likely (unreproduced)` |
+| `Confirmed stack FP` | The finding is wrong, a concrete control mitigates it, and the same pattern will recur on this stack | `False positive (dismissed in memory)` |
+| `Circumstantial FP` | The finding is an artifact of truncated diff, rate limiting, or a compiled file that belongs in `ignorePatterns` | `Circumstantial FP (not stored)` |
+| Gray-zone rule | A `critical`/`high` finding sits in a gray zone or depends on an external control that is not visible in the code | `Needs confirmation` |
+
+Use exactly one report verdict per finding. Do not dismiss a gray-zone finding and do not mark it confirmed until the user confirms.
 
 ### 1. Real (fix it)
 
@@ -88,6 +106,9 @@ ghagga dismiss <finding-hash> --category security --file <file-path> --reason "<
 ghagga feedback <pr-url> <finding-hash> rejected --category security --severity <severity> --model <model> --file <file-path> --reason "<specific control that mitigates it>"
 ```
 
+- `--file` on `ghagga feedback` is specifically needed for `security` rejections so stack detection can scope the negative pattern. Without `--file`, GHAGGA may record the feedback and still skip the stack-scoped pattern.
+
+- After every `ghagga dismiss` or `ghagga feedback ... rejected`, run `ghagga dismiss list` and confirm the finding hash is present. A missing `${XDG_CONFIG_HOME:-~/.config}/ghagga/memory.db`, or stack detection that cannot resolve a stack from `--file`, can exit 0 without persisting a stack-scoped pattern. If `ghagga dismiss list` prints that no memory database was found, or the hash is absent, do not report `False positive (dismissed in memory)`. After `ghagga feedback ... rejected`, also confirm the rejection with `ghagga feedback list --category security`.
 - If the false positive is in the GHAGGA repository itself, propose a `safe` case in `packages/core/src/security/fp-eval/corpus.ts` and run `pnpm test:security-fp`.
 
 ### 3. Circumstantial or environment false positive
@@ -103,7 +124,7 @@ Use `Needs confirmation` when a `critical`/`high` finding sits in a gray zone or
 
 ## Step 3 — Query and revert commands
 
-Use these commands to inspect recorded dismissals and feedback, and to undo a dismissal:
+Use these commands to inspect recorded dismissals and feedback, to verify that a dismissal actually persisted, and to undo a dismissal:
 
 ```bash
 ghagga dismiss list
@@ -122,7 +143,14 @@ ghagga feedback <pr-url> <finding-hash> modified --category <category> --severit
 
 ## Memory Scope
 
-`ghagga dismiss` and `ghagga feedback` write to `~/.ghagga/memory.db` and `~/.ghagga/feedback.jsonl`. In GitHub Actions, that memory persists through the workflow cache and is fed back by findings the pipeline has already refuted.
+Local CLI SQLite storage lives in the GHAGGA config directory `${XDG_CONFIG_HOME:-~/.config}/ghagga/`:
+
+- `memory.db` — dismissals and stack-scoped negative patterns written by `ghagga dismiss`, and by `ghagga feedback ... rejected` when the category is `security`
+- `feedback.jsonl` — feedback records written by `ghagga feedback`
+
+GitHub Actions uses a separate SQLite review-memory store that persists through the workflow cache (`@actions/cache`). Local CLI writes to `${XDG_CONFIG_HOME:-~/.config}/ghagga/` do not update that Actions cache, and a cache restore in CI does not write the local CLI config directory.
+
+`ghagga dismiss` and `ghagga feedback` currently write to the local SQLite database. If `ghagga review` is configured to use the Engram backend (`--memory-backend engram` or `GHAGGA_MEMORY_BACKEND=engram`), CLI dismissals will not automatically affect Engram-backed reviews until those dismissals are synced or Engram write support is added.
 
 Record a dismissal only when the false positive is confirmed and repeatable on the stack. Circumstantial or environment findings stay out of negative memory.
 
@@ -154,7 +182,7 @@ ghagga feedback <pr-url> <finding-hash> accepted --category <category> --severit
 ghagga feedback <pr-url> <finding-hash> rejected --category security --severity <severity> --model <model> --file <file-path> --reason "<specific control that mitigates it>"
 ghagga feedback <pr-url> <finding-hash> modified --category <category> --severity <severity> --model <model> --file <path>
 
-# Query and revert
+# Query, verify persistence, and revert (a zero exit from dismiss/feedback is not enough)
 ghagga dismiss list
 ghagga dismiss remove <finding-hash>
 ghagga feedback list --category security
@@ -175,3 +203,7 @@ pnpm test:security-fp
 - Marking a `high` or `critical` finding as confirmed without attempting a defensive regression test against the current code, or using `Likely (unreproduced)` without explaining why a clean reproduction was not feasible
 - Recording a false positive with a vague `--reason` that does not name the concrete mitigating control
 - Treating generated bundles as first-party source evidence
+- Inventing a finding hash without reading GHAGGA output, checking `ghagga dismiss list`, or deriving GHAGGA's fingerprint
+- Treating a zero exit code from `ghagga dismiss` or `ghagga feedback ... rejected` as proof that a stack-scoped pattern was stored
+- Omitting `--file` on a `security` rejection, so stack detection cannot scope the negative pattern
+- Assuming local CLI dismissals update the GitHub Actions workflow cache or Engram-backed reviews
