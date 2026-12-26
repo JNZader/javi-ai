@@ -6,7 +6,7 @@ description: >
 license: MIT
 metadata:
   author: javi-ai
-  version: "1.2"
+  version: "1.3"
   tags: [security, audit, preprod, resilience, compliance]
   category: analysis
 allowed-tools: Read, Bash, Glob, Grep
@@ -63,7 +63,7 @@ git rev-parse --abbrev-ref HEAD && git rev-parse --short HEAD
    If the user named a remote branch or commit that is not the current checkout, read it with a read-only API, for example:
 
 ```bash
-gh api repos/{owner}/{repo}/commits/{ref} --jq '{sha: .sha, branch: .commit.tree.sha}'
+gh api repos/{owner}/{repo}/commits/{ref} --jq '{sha: .sha, tree: .commit.tree.sha}'
 glab api projects/{id}/repository/commits/{sha}
 ```
 
@@ -171,15 +171,19 @@ git remote -v                                                   # identify remot
 ls -la
 rg --files --hidden --glob '!.git/**'
 
-# Optional local scanners: run only if already installed, read-only / offline-safe
-govulncheck ./...
-cargo audit
+# Optional local scanners: run only if already installed and read-only
+
+# Offline-safe when the binary is already present (no vulnerability-database download)
+gitleaks detect --redact --source .
+
+# Network-requiring unless local vulnerability databases are already cached
 npm audit --omit=dev
 trivy fs .
-gitleaks detect --redact --source .
+govulncheck ./...
+cargo audit
 ```
 
-Do not run `git fetch`, `git checkout`, or any other command that mutates the working tree. Do not install scanners. Do not run network or installing scanners (`semgrep --config auto`, `pip-audit`) unless offline/environment constraints have been confirmed. Always pass `--redact` to `gitleaks`, and include git history (`gitleaks detect --redact --source .`). Never run `gitleaks` with `--no-git` unless `--redact` is also set. If a tool is missing, continue with manual review of manifests and CI, and record the missing tool.
+Do not run `git fetch`, `git checkout`, or any other command that mutates the working tree. Do not install scanners. `gitleaks detect --redact --source .` is the local offline-safe scanner in this list. `npm audit --omit=dev`, `trivy fs .` without `--skip-db-update`, `govulncheck`, and `cargo audit` need network access unless their local vulnerability databases are already cached. Do not run other network or installing scanners (`semgrep --config auto`, `pip-audit`) unless offline/environment constraints have been confirmed. Always pass `--redact` to `gitleaks`, and include git history (`gitleaks detect --redact --source .`). Never run `gitleaks` with `--no-git` unless `--redact` is also set. If a tool is missing, continue with manual review of manifests and CI, and record the missing tool.
 
 ---
 
