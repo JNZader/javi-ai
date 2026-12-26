@@ -6,7 +6,7 @@ description: >
 license: MIT
 metadata:
   author: javi-ai
-  version: "1.0"
+  version: "1.1"
   tags: [security, review, ghagga, triage, false-positive]
   category: analysis
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
@@ -20,7 +20,7 @@ This skill lives in the `own/` layer (ADR-003). It triages GHAGGA review output;
 
 ## Purpose
 
-Turn a GHAGGA PR comment or a local `ghagga review` run into a verified verdict per finding: real (fix + test), confirmed stack false positive (document the mitigator and record it), or circumstantial / environment false positive (fix the root cause and keep it out of negative memory).
+Turn a GHAGGA PR comment or a local `ghagga review` run into a verified verdict per finding: `Real (confirmed & fixed)`, `Likely (unreproduced)`, `False positive (dismissed in memory)`, `Circumstantial FP (not stored)`, or `Needs confirmation`.
 
 ---
 
@@ -56,12 +56,13 @@ Turn a GHAGGA PR comment or a local `ghagga review` run into a verified verdict 
 
 ## Step 2 — Verify and classify each finding
 
-Read the cited file and lines, then inspect callers and mitigating controls. Classify every finding into exactly one of these three buckets.
+Read the cited file and lines, then inspect callers and mitigating controls. Classify every finding into exactly one of these three buckets, then map it to a report verdict: `Real (confirmed & fixed)`, `Likely (unreproduced)`, `False positive (dismissed in memory)`, `Circumstantial FP (not stored)`, or `Needs confirmation`.
 
-### 1. Real
+### 1. Real (fix it)
 
 The finding holds against the real code.
 
+- For any `high` or `critical` finding that still looks real after reading the source, attempt to confirm it with a defensive regression test against the current code before marking it confirmed. If a clean reproduction test is not feasible, use the verdict `Likely (unreproduced)` and explain why.
 - Fix the issue.
 - Add a test that would have caught it.
 - Optionally record acceptance:
@@ -95,6 +96,8 @@ The finding is an artifact of truncated diff, rate limiting, or a compiled file 
 
 - Do **not** store it in negative memory.
 - Fix the root cause (restore the missing diff context, retry after the rate limit, or add the compiled path to `ignorePatterns`).
+
+Use `Needs confirmation` when a `critical`/`high` finding sits in a gray zone or depends on an external control that is not visible in the code. Do not dismiss it and do not mark it confirmed until the user confirms.
 
 ---
 
@@ -130,10 +133,10 @@ Record a dismissal only when the false positive is confirmed and repeatable on t
 Write a concise report with one block per finding, in this order:
 
 1. **File and severity**
-2. **Verdict** (`real`, `confirmed stack false positive`, or `circumstantial / environment false positive`)
+2. **Verdict** (`Real (confirmed & fixed)` | `Likely (unreproduced)` | `False positive (dismissed in memory)` | `Circumstantial FP (not stored)` | `Needs confirmation`)
 3. **Evidence in the code and the command executed**
 
-Cite `path/file:line` for every verdict. For a confirmed stack false positive, name the mitigating control in the evidence. For a real finding, name the fix and the test.
+Cite `path/file:line` for every verdict. For `False positive (dismissed in memory)`, name the mitigating control in the evidence. For `Real (confirmed & fixed)`, name the confirming regression test, the fix, and the test that locks the fix. For `Likely (unreproduced)`, explain why a clean reproduction test was not feasible. For `Needs confirmation`, state the gray-zone doubt or the external control that is not visible in the code.
 
 ---
 
@@ -169,5 +172,6 @@ pnpm test:security-fp
 - Writing `ghagga dismiss` or `ghagga feedback ... rejected` for a `critical`/`high` gray-zone finding without explicit user confirmation
 - Storing truncated-diff, rate-limit, or compiled-file findings in negative memory
 - Ignoring a real finding, or fixing it without a test
+- Marking a `high` or `critical` finding as confirmed without attempting a defensive regression test against the current code, or using `Likely (unreproduced)` without explaining why a clean reproduction was not feasible
 - Recording a false positive with a vague `--reason` that does not name the concrete mitigating control
 - Treating generated bundles as first-party source evidence
