@@ -6,7 +6,7 @@ description: >
 license: MIT
 metadata:
   author: javi-ai
-  version: "1.1"
+  version: "1.2"
   tags: [security, audit, preprod, resilience, compliance]
   category: analysis
 allowed-tools: Read, Bash, Glob, Grep
@@ -82,10 +82,11 @@ glab api projects/{id}/repository/commits/{sha}
    - If the system is multi-tenant or role-based: verify in handlers, services, and queries that `tenant_id` / `user_id` always comes from the authenticated context (never from client parameters), and review RBAC/ABAC/RLS against IDOR and privilege escalation.
    - Audit **non-human identities**: service accounts, API keys, device/worker credentials, third-party tokens, and secrets in `.env`, Dockerfiles, frontend builds, or CI pipelines.
    - Verify least privilege for database users, containers (avoid `root`), file permissions, and CI/CD tokens.
+   - Verify least privilege for each third-party integration, webhook, and service token: scoped permissions, with no wildcard or admin scopes where read or a narrow write is enough.
 3. **Dependencies, third parties, and patch automation:**
    - Review dependency manifests that exist (`go.mod`, `Cargo.toml`, `package.json`, `pyproject.toml`/`requirements.txt`, `pom.xml`/`build.gradle`, Docker base images): outdated versions, missing pins, and known CVEs. Run local scanners only when they are already installed and safe to run read-only (see Commands).
-   - Review CI/CD: which security checks exist or are missing (secret scanning, SAST, SCA, image/Dockerfile scanning) and whether base images are pinned.
-   - Inventory third-party integrations and the impact if a credential leaks or the provider fails.
+   - Review CI/CD: which security checks exist or are missing (secret scanning, SAST, SCA, image/Dockerfile scanning) and whether base images are pinned. Distinguish **blocking** security/quality checks (required to merge) from **advisory/informational** checks (non-blocking).
+   - Inventory third-party integrations and the impact if a credential leaks or the provider fails. For each integration, webhook, and service token, confirm the granted scopes match the operations it actually performs.
 4. **Conditional surfaces (only when detected):**
    - **Queues / workers:** authentication of producers and consumers, retry/poison-message handling, and tenant isolation on job payloads.
    - **Serverless functions:** public triggers, IAM least privilege, secret injection, timeout/concurrency limits, and cold-start exposure of debug endpoints.
@@ -103,6 +104,9 @@ glab api projects/{id}/repository/commits/{sha}
 2. **Alerts and containment levers:**
    - Record which anomaly alerts are defined in the repository (401/403 spikes, admin creation, sustained 5xx, unusual traffic). Cloud-side alert wiring that is not in the repo belongs in **To verify in infrastructure / operations**.
    - Check whether rapid containment levers are implemented in code or config (or note their absence as a repo finding when the control would live in the repository): immediate session/token revocation, user/tenant/API-key lockout, isolation of a compromised worker or node without affecting the rest, and secret rotation without prolonged downtime.
+3. **CI gates and integration privilege:**
+   - Distinguish **blocking** CI security/quality checks (required to merge) from **advisory/informational** checks (non-blocking). A failing advisory check that is not required to merge is not a blocking gate.
+   - Verify least privilege for each third-party integration, webhook, and service token used in detection or response: scoped permissions, with no wildcard or admin scopes where read or a narrow write is enough.
 
 ---
 
@@ -116,9 +120,16 @@ glab api projects/{id}/repository/commits/{sha}
 
 ## Pillar 4 — Business Continuity and Operational Resilience
 
-1. **Backups and restore:** review backup scripts, cronjobs, or configuration for databases and files that exist in the repository. Check encryption, off-host/off-disk storage, retention, and whether a restore procedure is documented in-repo. Cloud backup configuration that is not in the repo belongs in **To verify in infrastructure / operations**.
+1. **Backups and restore:** review backup scripts, cronjobs, or configuration for databases and files that exist in the repository. Check encryption, off-host/off-disk storage, retention, and whether a restore procedure is documented in-repo. Cloud backup configuration, restore-drill records, key custody, and missing-backup alerts that are not in the repo belong in **To verify in infrastructure / operations**.
+   - Require **immutable or isolated backups** and the **3-2-1 rule**: at least one copy off-host **and** isolated or immutable against ransomware, not merely off-host.
+   - Check **backup encryption key custody**: where the decryption key (`age`, KMS, GPG, or equivalent) is stored, and whether older backups remain decryptable after key rotation.
+   - Look for **timed restore drill evidence**, not only a documented procedure: restore from an external backup into an isolated environment, run application smoke tests, and measure real RTO until those tests pass plus real RPO.
+   - Check **missing-backup alerting**: alert when no recent successful backup completed, not only when a backup job exits non-zero (this catches a silently dead cron or scheduler).
 2. **RTO and RPO:** estimate the RTO/RPO the current architecture can support from repo evidence, and flag bottlenecks (manual migrations, unversioned infra, missing healthchecks or restart policies).
+   - Note that a daily `pg_dump` leaves up to a 24h RPO window. Flag whether **PITR / continuous WAL archiving** is required to meet the target RPO.
+   - Check **zero-downtime database migrations**: `lock_timeout`, migration linters such as `squawk` in CI, `NOT VALID` + `VALIDATE CONSTRAINT`, `CREATE INDEX CONCURRENTLY`, and expand-and-contract for destructive schema changes.
 3. **Resilience and graceful degradation:** review what happens on connectivity loss (clients, workers: buffering, backoff, integrity on reconnect) or failure of secondary services (ML, storage, external APIs, model providers) relative to the system's critical path. Apply IoT/edge reconnect checks only when those components exist.
+   - Check **outbound stability guards**: timeouts on external HTTP/DB/LLM calls, bulkheads or concurrency limits, and bounded query/response result sizes.
 
 ---
 
