@@ -18,7 +18,7 @@ Perform a **strictly read-only** audit of how a repository behaves when dependen
 
 This skill lives in the `own/` layer (ADR-003). It audits static evidence only; it does not inject faults, run chaos experiments, or generate load.
 
-The existing `circuit-breaker` skill is a runtime protocol for stopping runaway coding sub-agents. It is unrelated to the circuit breaker stability pattern reviewed here. `preprod-security-audit` (Pillar 4) screens outbound timeouts and bulkheads briefly; this skill is the deeper audit.
+`preprod-security-audit` (Pillar 4) screens outbound timeouts and bulkheads briefly; this skill is the deeper audit.
 
 If `preprod-security-audit` also runs, keep findings in this skill's dimension here and cite them by ID from the preprod report instead of re-rating them.
 
@@ -39,7 +39,6 @@ Decide, with verifiable evidence, whether a repository contains failures at inte
 - The scope is query efficiency, pool sizing for throughput, or latency (`performance-audit`)
 - The scope is SLOs, telemetry, or alerting (`reliability-audit`)
 - The scope is backups, failover topology, or disaster recovery (`recovery-availability-audit`)
-- The scope is runaway coding agents (`circuit-breaker`)
 
 ---
 
@@ -205,5 +204,4 @@ If `rg` is unavailable, use the available file listing and search tools and reco
 - Recommending a global circuit breaker, or long backoff caps for interactive requests
 - Marking a missing timeout on an optional integration as `CRITICAL`
 - Demanding large-scale overload techniques from Tier 1 systems
-- Confusing this audit with the `circuit-breaker` skill for runaway coding agents
 - Omitting `file:line` citations, or writing the report in a language other than the user's

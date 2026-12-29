@@ -18,7 +18,7 @@ Perform a **strictly read-only** audit of whether a repository protects the prop
 
 This skill lives in the `own/` layer (ADR-003). It audits static evidence only; it does not run test suites, mutation testing, or model evaluations.
 
-Scope boundaries: `llm-evaluation` and `agent-testing` explain how to build evaluations; this skill checks whether adequate evaluation exists and what it covers. `preprod-security-audit` owns tenant isolation and authorization as security controls; this skill checks them only as correctness invariants and refers security findings there. Whether CI runs tests and blocks merges belongs to `cicd-audit`.
+Scope boundaries: This skill does not design or build evaluations; it checks whether adequate evaluation exists and what it covers. `preprod-security-audit` owns tenant isolation and authorization as security controls; this skill checks them only as correctness invariants and refers security findings there. Whether CI runs tests and blocks merges belongs to `cicd-audit`.
 
 If `preprod-security-audit` also runs, keep findings in this skill's dimension here and cite them by ID from the preprod report instead of re-rating them.
 
@@ -36,8 +36,8 @@ Decide, with evidence, whether a repository can be trusted to produce correct re
 **Do NOT activate when:**
 - The user asks to write tests, fix bugs, or commit changes (read-only skill)
 - The user asks to run the test suite or an evaluation (propose it instead)
-- The user asks how to design an LLM evaluation framework (`llm-evaluation`) or agent tests (`agent-testing`)
-- The scope is a single PR or diff (`pr-review` or `adversarial-review`)
+- The user asks how to design an LLM evaluation framework or agent tests
+- The scope is a single PR or diff (use your usual code review process)
 - The scope is CI gating and pipeline design (`cicd-audit`)
 
 ---
@@ -142,7 +142,7 @@ glab api "projects/:id/repository/commits/SHA"   # replace SHA; {ref} above is a
 6. **Isolation:** tenant isolation evaluated; security findings go to `preprod-security-audit`.
 7. **Nondeterminism:** repeated runs or reported variance, so conclusions do not rest on one sample.
 
-Apply items 2–7 in proportion to tier: a Tier 1 prototype needs at most a small versioned smoke set. Evaluation-set sizes recommended by `llm-evaluation` are heuristics, not audit thresholds.
+Apply items 2–7 in proportion to tier: a Tier 1 prototype needs at most a small versioned smoke set. Commonly recommended evaluation-set sizes are heuristics, not audit thresholds.
 
 ---
 

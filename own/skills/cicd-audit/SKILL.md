@@ -18,7 +18,7 @@ Perform a **strictly read-only** audit of how a repository builds, tests, and sh
 
 This skill lives in the `own/` layer (ADR-003). It audits static evidence only; it does not trigger pipelines, deploy, merge, or change settings.
 
-Scope boundaries: `preprod-security-audit` owns supply-chain and secret-scanning depth; this skill checks pipeline permissions, pinning, and workflow injection only as delivery integrity and refers deeper findings there. This skill is authoritative for whether checks are blocking or advisory. Test quality belongs to `correctness-audit`. Migration safety and schema rollback compatibility belong to `recovery-availability-audit`; this skill checks only that migrations are gated. `pr-review` reviews a single PR.
+Scope boundaries: `preprod-security-audit` owns supply-chain and secret-scanning depth; this skill checks pipeline permissions, pinning, and workflow injection only as delivery integrity and refers deeper findings there. This skill is authoritative for whether checks are blocking or advisory. Test quality belongs to `correctness-audit`. Migration safety and schema rollback compatibility belong to `recovery-availability-audit`; this skill checks only that migrations are gated. A single PR or diff belongs to your usual code review process.
 
 If `preprod-security-audit` also runs, keep findings in this skill's dimension here and cite them by ID from the preprod report instead of re-rating them.
 
@@ -35,8 +35,8 @@ Decide, with evidence, whether the delivery pipeline prevents unverified changes
 **Do NOT activate when:**
 - The user asks to write or fix workflows, deploy, or change settings (read-only skill)
 - The user asks to trigger pipelines or rehearse a rollback (propose it instead)
-- The scope is a single PR or diff (`pr-review`)
-- The scope is a full supply-chain security audit (`preprod-security-audit` or `security-audit`)
+- The scope is a single PR or diff (use your usual code review process)
+- The scope is a full supply-chain security audit (`preprod-security-audit`)
 
 ---
 

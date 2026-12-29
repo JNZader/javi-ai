@@ -36,7 +36,7 @@ Decide, with evidence, whether a repository has performance risks that surface u
 - The user asks to run a load test, benchmark, or profiler (propose it instead)
 - The scope is timeouts, retries, breakers, or overload shedding (`resilience-audit`), including database statement, lock, and pool acquisition timeouts
 - The scope is SLOs, SLO dashboards, or alerting (`reliability-audit`); this skill checks only diagnostic instrumentation
-- The scope is a single PR or diff (`pr-review` or `adversarial-review`)
+- The scope is a single PR or diff (use your usual code review process)
 
 ---
 
@@ -107,7 +107,7 @@ glab api "projects/:id/repository/commits/SHA"   # replace SHA; {ref} above is a
 ## Pillar 3 — Connections, Concurrency, and Memory
 
 1. **Connection pools:** database access goes through a pool with an explicit maximum size and lifetime settings. Flag a new connection per request or unlimited pools. If pool size and replica count are in config, compare their product with the database connection limit; when the limit or replica count is not in the repo, put the comparison under **To verify in infrastructure / operations**. Acquisition timeouts belong to `resilience-audit`.
-2. **Pooler compatibility:** with a transaction-mode pooler, check for session state that breaks (`SET`, session advisory locks, `LISTEN/NOTIFY`, temporary tables). PgBouncer 1.21+ can support protocol-level prepared statements in transaction mode when configured (for example \`max_prepared_statements\`); check the pooler, mode, version, and configuration before flagging them.
+2. **Pooler compatibility:** with a transaction-mode pooler, check for session state that breaks (`SET`, session advisory locks, `LISTEN/NOTIFY`, temporary tables). PgBouncer 1.21+ can support protocol-level prepared statements in transaction mode when configured (for example `max_prepared_statements`); check the pooler, mode, version, and configuration before flagging them.
 3. **Blocking work on hot paths:** synchronous external calls or CPU-heavy work on event loops (Node, asyncio) or request threads.
 4. **Memory growth:** unbounded in-memory caches, maps, or queues; whole files or result sets read into memory; missing streaming for large exports; goroutine, thread, or task leaks.
 5. **Unbounded parallelism:** parallel work over unbounded lists without limits (memory and CPU cost; overload behavior belongs to `resilience-audit`).

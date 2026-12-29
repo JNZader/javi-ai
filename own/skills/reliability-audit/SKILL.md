@@ -37,7 +37,7 @@ Decide, with verifiable evidence, whether a repository gives its operators the o
 - The scope is timeouts, retries, breakers, or overload protection (`resilience-audit`)
 - The scope is backups, restores, failover, or migration safety (`recovery-availability-audit`), including backup-job failure and missing-backup alerts
 - The scope is security-event logging and attack detection (`preprod-security-audit`, Pillar 2)
-- The scope is a single PR or diff (`pr-review` or `adversarial-review`)
+- The scope is a single PR or diff (use your usual code review process)
 
 ---
 
@@ -50,7 +50,7 @@ Decide, with verifiable evidence, whether a repository gives its operators the o
    - **Code-evidenced findings** from files in the repository.
    - **External operations controls** not in the repo (hosted alert routing, on-call schedules, paging, retention, SaaS synthetic monitors) go in **To verify in infrastructure / operations**.
    - **Claims only observation can prove** (an alert fires, SLO compliance) go in **Proposed measurements or drills**. Never state an observed result.
-5. **Severity by production impact:** `CRITICAL`, `HIGH` (fix in week 1), `MEDIUM`, `LOW`. `CRITICAL` needs positive repository evidence that failures on a critical journey would go unnoticed or be undiagnosable, for example error paths on that journey that swallow errors without logging, Absence of logging files alone is not positive evidence, because logging may be configured by the platform. Absence of telemetry files alone may mean an agent or SaaS configured elsewhere: list it under **To verify in infrastructure / operations**. Missing formal SLOs alone is not `CRITICAL`.
+5. **Severity by production impact:** `CRITICAL`, `HIGH` (fix in week 1), `MEDIUM`, `LOW`. `CRITICAL` needs positive repository evidence that failures on a critical journey would go unnoticed or be undiagnosable, for example error paths on that journey that swallow errors without logging. Absence of logging or telemetry files alone is not positive evidence and may mean an agent or SaaS configured elsewhere: list it under **To verify in infrastructure / operations**. Missing formal SLOs alone is not `CRITICAL`.
 6. **Scale-aware:** judge against the tier (Step 0). A prototype does not need formal SLOs, tracing, or burn-rate alerts; it does need logs that explain failures.
 7. **No universal magic numbers:** do not present fixed SLO percentages, thresholds, sampling rates, or retention periods as universal rules.
 8. **Report language:** write the final audit report in the user's language.
