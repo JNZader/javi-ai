@@ -1,6 +1,6 @@
 # Skills
 
-`javi-ai` ships 72 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
+`javi-ai` ships 78 skills organized in a 3-layer model (per ADR-003): **upstream** (two repos, unmodified), **delta** (overrides and extensions), and **own** (custom creations).
 
 ## Upstream Skills
 
@@ -36,7 +36,7 @@ See [Extension Model](extension-model.md) for details.
 
 ## Own Skills
 
-44 custom skills created from scratch:
+50 custom skills created from scratch:
 
 | Skill | Description |
 |-------|-------------|
@@ -45,12 +45,14 @@ See [Extension Model](extension-model.md) for details.
 | **agent-testing** | Testing pyramid for AI agents — unit tests for prompts, scenario tests for workflows, and evaluation suites for quality |
 | **auto-continuation** | Recursive agent spawning with context preservation for tasks that exceed a single context window |
 | **blast-radius** | Dependency graph analysis that identifies only affected files for any change, reducing token usage by up to 49x |
+| **cicd-audit** | Read-only CI/CD audit: triggers, blocking gates, reproducible builds, deployment gating, rollback, branch protection evidence, and pipeline integrity |
 | **circuit-breaker** | Runtime safety protocol for detecting and killing runaway SDD sub-agents — monitors tokens, tool calls, duration, and failures |
 | **codebase-cartography** | Auto-generate codebase maps for AI context — file trees, dependency graphs, and architectural overviews |
 | **competitive-planning** | Dual-dispatch competitive planning — two sub-agents generate competing plans, then a judge picks the best |
 | **complexity-router** | Classifies task complexity (Small/Medium/Large) and routes to specialized agents with fresh context per phase |
 | **compound-loop** | Post-task learning capture workflow — documents what was learned, appends to learnings.md, and suggests CLAUDE.md improvements |
 | **conversation-capture** | Capture, index, and search AI conversation sessions from Claude Code, Codex, and Gemini logs using engram |
+| **correctness-audit** | Read-only correctness audit: invariants, constraints and transactions, error handling, tests of critical paths, property-based and deterministic tests, and conditional LLM/RAG/agent evaluation |
 | **cost-tracking** | AI token usage and cost tracking patterns — per-session monitoring, budget alerts, model cost comparison, and optimization |
 | **debug-mode** | Hypothesis-driven debugging with tagged instrumentation, isolated logs, and automated cleanup |
 | **discovery-relay** | Cross-wave discovery relay for SDD parallel apply — sub-agents save runtime discoveries to engram for next-wave injection |
@@ -62,6 +64,7 @@ See [Extension Model](extension-model.md) for details.
 | **obsidian-braindump** | Quick capture of thoughts and decisions into Obsidian vault |
 | **obsidian-consolidation** | Periodic synthesis of scattered notes into frameworks and insights |
 | **obsidian-resource-capture** | Capture URLs and resources with auto-extracted insights into Obsidian vault |
+| **performance-audit** | Read-only performance audit: measurement, database access, N+1, pagination, pools, memory, caching, and conditional frontend checks, scaled to the system's tier |
 | **plan-pact** | Cross-agent negotiation protocol for planning documents with Decision Register and dispute tracking |
 | **playbooks** | Executable markdown playbooks for AI agents — checkbox task documents, batch processing, and repeatable workflows |
 | **poml-templates** | POML (Prompt Orchestration Markup Language) conventions for structured, composable, testable prompts |
@@ -71,6 +74,9 @@ See [Extension Model](extension-model.md) for details.
 | **preprod-security-audit** | Read-only pre-production security and resilience audit across prevention, detection, crisis/audit, and business continuity, with file:line evidence |
 | **rag-advanced** | Advanced RAG patterns beyond basic retrieval — HyDE, reranking, hybrid search, and production strategies |
 | **ralph-loop** | Fresh context per iteration for long SDD sessions — state persists in engram, agent context resets between iterations |
+| **recovery-availability-audit** | Read-only recovery and availability audit: RPO/RTO, backup copies and protection, restore procedures and drill evidence, HA proportional to scale, and migration lock safety |
+| **reliability-audit** | Read-only reliability audit: SLIs/SLOs and error budgets, logs, metrics, traces, health checks, detection coverage, and alerting, scaled to the system's tier |
+| **resilience-audit** | Read-only resilience audit: timeouts, retries and backoff, circuit breakers, bulkheads, load shedding, queue backpressure, idempotency of retried work, and graceful shutdown |
 | **reverse-engineer** | Auto-generates PRD and Design Docs from existing code, then verifies them against the codebase |
 | **sdd-enhanced** | Enhanced SDD pipeline with codebase indexing, AGENTS.md export, and precision-guided navigation |
 | **self-evolving-skills** | Learning protocol that makes skills improve with usage — log outcomes to engram, load past learnings before invocation |
@@ -111,4 +117,4 @@ flowchart LR
 2. **upstream/gentleman-skills/** — 15 GS skills
 3. **delta/overrides/** — 10 modified SKILL.md replacements for ATL skills
 4. **delta/extensions/** — 2 EXTENSION.md appends
-5. **own/** — 44 custom skills (highest priority, override upstream if names collide)
+5. **own/** — 50 custom skills (highest priority, override upstream if names collide)
